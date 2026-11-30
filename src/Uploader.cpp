@@ -13,6 +13,7 @@
 #include <cstring>
 
 #include "HmacSha256.h"
+#include "MillisClock.h"
 
 #include "esp_timer.h"
 
@@ -213,7 +214,7 @@ bool Uploader::pump() {
     return false;
   }
   uint32_t now = millis();
-  if (now < nextAttemptMs_) {
+  if (batch_uplink::millisBefore(now, nextAttemptMs_)) {
     UPLINK_DEBUG_LOG("[uplink-debug] pump: backoff active (now=%u next=%u) t=%lld\n",
                       (unsigned)now, (unsigned)nextAttemptMs_, (long long)esp_timer_get_time());
     return false;

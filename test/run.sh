@@ -6,3 +6,6 @@ OUT="$(mktemp -d)"; trap 'rm -rf "$OUT"' EXIT
 g++ -std=gnu++17 -Wall -Wextra -Werror -I "$HERE/../src" \
   -o "$OUT/test_batch" "$HERE/test_batch.cpp" "$HERE/../src/Batch.cpp"
 "$OUT/test_batch"
+g++ -std=gnu++17 -Wall -Wextra -Werror -I "$HERE/../src" \
+  -o "$OUT/test_millis_clock" "$HERE/test_millis_clock.cpp"
+"$OUT/test_millis_clock"
