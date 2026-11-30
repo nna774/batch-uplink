@@ -276,6 +276,7 @@ bool Uploader::pump() {
   size_t len = 0;
   bool usingFixedBuf = false;
   bool readOk = false;
+  bool discardedEmpty = false;
   {
     UploaderLock lock(mutex_);
     if (spillCount_ > 0 && loadOldestSpillPath(path, sizeof(path), startUs)) {
@@ -300,7 +301,20 @@ bool Uploader::pump() {
         Serial.printf("[uploader] LittleFS.open(%s) threw (heap exhausted?) t=%lld\n", path,
                       (long long)esp_timer_get_time());
       }
-      if (f) {
+      if (f && f.size() == 0) {
+        // 0バイトの退避ファイルは、書き込みの途中で電源断・リセットが起きた跡で、
+        // 送るべきデータを1バイトも持たない。そのまま進むとmalloc(0)がNULLを返し
+        // 「読めなかった」としてバックオフするだけで消えないため、loadOldestSpillPath()
+        // が先頭のエントリを返し続ける限り後続の退避ファイルが永遠に送られない
+        // (Electabuzz 2026-11-30、実機で先頭に居座った)。POSTまで届かないので
+        // discardSpillOn400の救済も効かない。捨てても失うデータが無いので、
+        // 不変条件「2xxが返るまで捨てない」とは衝突しない——フラグに関係なく消す。
+        f.close();
+        Serial.printf("[uploader] spill %s is empty (0 bytes), discarding t=%lld\n", path,
+                      (long long)esp_timer_get_time());
+        removeSpill(path);
+        discardedEmpty = true;
+      } else if (f) {
         len = f.size();
         UPLINK_DEBUG_LOG("[uplink-debug] pump: opened %s len=%u t=%lld\n", path, (unsigned)len,
                           (long long)esp_timer_get_time());
@@ -346,6 +360,12 @@ bool Uploader::pump() {
     UPLINK_DEBUG_LOG("[uplink-debug] pump: nothing to send, closing idle connection t=%lld\n",
                       (long long)esp_timer_get_time());
     closeConnection();
+    return false;
+  }
+  if (discardedEmpty) {
+    // 次のpump()で後続の退避ファイルへすぐ進めるよう、バックオフはかけない。
+    backoffMs_ = 0;
+    nextAttemptMs_ = now;
     return false;
   }
   if (!readOk) {
