@@ -9,3 +9,6 @@ g++ -std=gnu++17 -Wall -Wextra -Werror -I "$HERE/../src" \
 g++ -std=gnu++17 -Wall -Wextra -Werror -I "$HERE/../src" \
   -o "$OUT/test_millis_clock" "$HERE/test_millis_clock.cpp"
 "$OUT/test_millis_clock"
+g++ -std=gnu++17 -Wall -Wextra -Werror -I "$HERE/../src" \
+  -o "$OUT/test_handshake_timeout" "$HERE/test_handshake_timeout.cpp"
+"$OUT/test_handshake_timeout"

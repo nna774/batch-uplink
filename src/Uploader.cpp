@@ -12,6 +12,7 @@
 #include <cstdio>
 #include <cstring>
 
+#include "HandshakeTimeout.h"
 #include "HmacSha256.h"
 #include "MillisClock.h"
 
@@ -110,7 +111,7 @@ bool Uploader::begin() {
   } else {
     client_.setInsecure();  // caCert未指定時の後方互換フォールバック（検証なし）
   }
-  client_.setHandshakeTimeout(handshakeTimeoutMs_);
+  client_.setHandshakeTimeout(batch_uplink::handshakeTimeoutSeconds(handshakeTimeoutMs_));
   http_.setConnectTimeout(connectTimeoutMs_);
   http_.setTimeout(responseTimeoutMs_);
   if (!LittleFS.begin(true)) {
@@ -474,7 +475,7 @@ bool Uploader::sendAlert(const char* json, size_t len) {
   } else {
     client.setInsecure();  // caCert未指定時の後方互換フォールバック（検証なし）
   }
-  client.setHandshakeTimeout(handshakeTimeoutMs_);
+  client.setHandshakeTimeout(batch_uplink::handshakeTimeoutSeconds(handshakeTimeoutMs_));
   HTTPClient http;
   http.setConnectTimeout(connectTimeoutMs_);
   http.setTimeout(responseTimeoutMs_);
